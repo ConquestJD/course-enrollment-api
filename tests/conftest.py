@@ -30,7 +30,9 @@ def engine() -> Engine:
     url = os.environ.get("TEST_DATABASE_URL", "sqlite://")
     if url.startswith("sqlite"):
         return create_engine(url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    return create_engine(url, pool_pre_ping=True)
+    # The test session and the API sessions run side by side; with MySQL's default
+    # REPEATABLE READ the test session would keep reading an old snapshot.
+    return create_engine(url, pool_pre_ping=True, isolation_level="READ COMMITTED")
 
 
 @pytest.fixture
